@@ -7,7 +7,14 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import * as z from "zod";
 import { useAuth } from "@/components/AuthProvider";
+import { trackAnalyticsEvent } from "@/lib/analytics";
 import { getLeadSourceLabel } from "@/lib/lead-sources";
+import {
+  clearQuoteIntent,
+  QUOTE_INTENT_EVENT,
+  readQuoteIntent,
+  type QuoteIntent,
+} from "@/lib/quote-intent";
 import { siteConfig } from "@/lib/site";
 
 const serviceOptions = [
@@ -107,11 +114,14 @@ export default function ContactForm() {
   const [submittedServiceId, setSubmittedServiceId] = useState<ServiceId | "">("");
   const [couponOptions, setCouponOptions] = useState<ContactCouponOption[]>([]);
   const [selectedCouponValue, setSelectedCouponValue] = useState("");
+  const [quoteIntent, setQuoteIntent] = useState<QuoteIntent | null>(null);
   const lastProfileAutofillRef = useRef<{ name: string; phone: string } | null>(null);
 
   const serviceFromQuery = searchParams.get("service") || "";
   const messageFromQuery = searchParams.get("message") || "";
-  const selectedSource = searchParams.get("source") || "homepage";
+  const sourceFromQuery = searchParams.get("source") || "";
+  const effectiveService = serviceFromQuery || quoteIntent?.service || "";
+  const selectedSource = sourceFromQuery || quoteIntent?.source || "homepage";
   const selectedSourceLabel = getLeadSourceLabel(selectedSource);
   const hasChatbotPrefill = selectedSource.startsWith("chatbot") && Boolean(messageFromQuery);
 
@@ -128,7 +138,7 @@ export default function ContactForm() {
     defaultValues: {
       name: "",
       phone: "",
-      serviceId: getInitialServiceValue(serviceFromQuery),
+      serviceId: getInitialServiceValue(effectiveService),
       message: messageFromQuery,
     },
   });
@@ -163,11 +173,33 @@ export default function ContactForm() {
   }, [user]);
 
   useEffect(() => {
-    const initialService = getInitialServiceValue(serviceFromQuery);
+    const syncStoredIntent = () => {
+      const stored = readQuoteIntent();
+      if (stored) {
+        setQuoteIntent(stored);
+      }
+    };
+
+    const handleQuoteIntentEvent = (event: Event) => {
+      const detail = (event as CustomEvent<QuoteIntent>).detail;
+      if (detail?.source) {
+        setQuoteIntent(detail);
+      }
+    };
+
+    syncStoredIntent();
+    window.addEventListener(QUOTE_INTENT_EVENT, handleQuoteIntentEvent);
+    return () => {
+      window.removeEventListener(QUOTE_INTENT_EVENT, handleQuoteIntentEvent);
+    };
+  }, []);
+
+  useEffect(() => {
+    const initialService = getInitialServiceValue(effectiveService);
     if (initialService) {
       setValue("serviceId", initialService, { shouldValidate: true });
     }
-  }, [serviceFromQuery, setValue]);
+  }, [effectiveService, setValue]);
 
   useEffect(() => {
     if (messageFromQuery) {
@@ -197,12 +229,17 @@ export default function ContactForm() {
   const getDefaultFormValues = () => ({
     name: user?.name || "",
     phone: user?.phone || "",
-    serviceId: getInitialServiceValue(serviceFromQuery),
+    serviceId: getInitialServiceValue(effectiveService),
     message: messageFromQuery,
   });
 
   const resetForNextRequest = () => {
-    reset(getDefaultFormValues());
+    clearQuoteIntent();
+    setQuoteIntent(null);
+    reset({
+      ...getDefaultFormValues(),
+      serviceId: getInitialServiceValue(serviceFromQuery),
+    });
     setSubmitError(null);
     setSubmittedServiceId("");
     setSelectedCouponValue("");
@@ -251,10 +288,14 @@ export default function ContactForm() {
     setSubmitError(null);
 
     try {
-      const sourcePath =
+      const currentPath =
         typeof window !== "undefined"
           ? `${window.location.pathname}${window.location.search}`
           : `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ""}`;
+      const sourcePath =
+        !searchParams.toString() && !sourceFromQuery && quoteIntent?.fromPath
+          ? quoteIntent.fromPath
+          : currentPath;
 
       const couponRedemptionId = await getSelectedCouponRedemptionId();
       const res = await fetch("/api/contact", {
@@ -293,6 +334,11 @@ export default function ContactForm() {
         )));
         setSelectedCouponValue("");
       }
+      clearQuoteIntent();
+      trackAnalyticsEvent("generate_lead", {
+        service: data.serviceId,
+        source: selectedSource,
+      });
       setIsSuccess(true);
     } catch (err) {
       console.error("Contact form error:", err);

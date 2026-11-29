@@ -1,6 +1,12 @@
-import { getAbsoluteUrl, siteConfig } from "@/lib/site";
+import { defaultOpenGraphImage, getAbsoluteUrl, siteConfig } from "@/lib/site";
 
-type ServiceSchemaKey = "battery" | "camera" | "solar" | "storage";
+type ServiceSchemaKey =
+  | "battery"
+  | "ebikeBattery"
+  | "toolBattery"
+  | "camera"
+  | "solar"
+  | "storage";
 
 const businessId = getAbsoluteUrl("/#local-business");
 
@@ -10,7 +16,21 @@ const serviceSchemas = {
     path: "/dich-vu/dong-pin",
     serviceType: "Đóng pin Lithium",
     description:
-      "Đóng pin xe điện, sửa pin lithium, thay cell, làm pin máy công cụ, loa kéo và bộ pin theo thông số riêng tại Đà Nẵng.",
+      "Đóng pin xe điện, đóng pin máy khoan, sửa pin lithium, thay cell, làm pin loa kéo và bộ pin theo thông số riêng tại Đà Nẵng.",
+  },
+  ebikeBattery: {
+    name: "Đóng pin xe điện Đà Nẵng",
+    path: "/dich-vu/dong-pin-xe-dien-da-nang",
+    serviceType: "Đóng pin xe đạp điện và xe máy điện",
+    description:
+      "Đóng mới, nâng cấp từ ắc quy chì sang pin Lithium và phục hồi pin xe đạp điện, xe máy điện 48V, 60V, 72V tại Đà Nẵng.",
+  },
+  toolBattery: {
+    name: "Đóng pin máy khoan Đà Nẵng",
+    path: "/dich-vu/dong-pin-may-khoan-da-nang",
+    serviceType: "Đóng pin máy khoan và dụng cụ cầm tay",
+    description:
+      "Thay cell xả cao 18650/21700, đo nội trở và sửa mạch BMS cho pin máy khoan, máy mài, máy bắn vít, máy cắt cầm tay tại Đà Nẵng.",
   },
   camera: {
     name: "Lắp camera an ninh Đà Nẵng",
@@ -56,6 +76,8 @@ export function buildLocalBusinessJsonLd() {
     name: siteConfig.name,
     description: siteConfig.description,
     url: getAbsoluteUrl("/"),
+    image: getAbsoluteUrl(defaultOpenGraphImage.url),
+    priceRange: "₫₫",
     telephone: siteConfig.hotlineRaw,
     areaServed: cityAreaServed(),
     address: {
@@ -63,6 +85,18 @@ export function buildLocalBusinessJsonLd() {
       streetAddress: siteConfig.locationLabel,
       addressLocality: siteConfig.cityLabel,
       addressCountry: "VN",
+    },
+    hasOfferCatalog: {
+      "@type": "OfferCatalog",
+      name: "Dịch vụ Điện máy pin Minh Hồng",
+      itemListElement: Object.values(serviceSchemas).map((service) => ({
+        "@type": "Offer",
+        itemOffered: {
+          "@type": "Service",
+          name: service.name,
+          url: getAbsoluteUrl(service.path),
+        },
+      })),
     },
     openingHoursSpecification: [
       {
@@ -140,27 +174,32 @@ export function buildBreadcrumbJsonLd(items: Array<{ name: string; path: string 
   };
 }
 
-export function buildPricingFaqJsonLd() {
+export function buildFaqJsonLd(faqs: ReadonlyArray<{ question: string; answer: string }>) {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: [
-      {
-        "@type": "Question",
-        name: "Bảng giá Minh Hồng có phải giá cố định không?",
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: "Không. Bảng giá là mức tham khảo để khách ước lượng ngân sách. Minh Hồng có thể cập nhật báo giá trong dashboard quản trị và website hiển thị theo các mục đang được bật; giá chốt vẫn phụ thuộc vào tình trạng thiết bị, cấu hình thật, linh kiện và phương án thi công sau khi kiểm tra.",
-        },
+    mainEntity: faqs.map((faq) => ({
+      "@type": "Question",
+      name: faq.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: faq.answer,
       },
-      {
-        "@type": "Question",
-        name: "Minh Hồng có khảo sát hoặc kiểm tra trước khi báo giá không?",
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: "Có. Với pin, camera, đèn năng lượng mặt trời và pin lưu trữ, Minh Hồng ưu tiên kiểm tra tải, vị trí lắp hoặc tình trạng thiết bị trước khi chốt phương án.",
-        },
-      },
-    ],
+    })),
   };
+}
+
+export function buildPricingFaqJsonLd() {
+  return buildFaqJsonLd([
+    {
+      question: "Bảng giá Minh Hồng có phải giá cố định không?",
+      answer:
+        "Không. Bảng giá là mức tham khảo để khách ước lượng ngân sách. Minh Hồng có thể cập nhật báo giá trong dashboard quản trị và website hiển thị theo các mục đang được bật; giá chốt vẫn phụ thuộc vào tình trạng thiết bị, cấu hình thật, linh kiện và phương án thi công sau khi kiểm tra.",
+    },
+    {
+      question: "Minh Hồng có khảo sát hoặc kiểm tra trước khi báo giá không?",
+      answer:
+        "Có. Với pin, camera, đèn năng lượng mặt trời và pin lưu trữ, Minh Hồng ưu tiên kiểm tra tải, vị trí lắp hoặc tình trạng thiết bị trước khi chốt phương án.",
+    },
+  ]);
 }

@@ -52,19 +52,61 @@ export const defaultOpenGraphImage = {
   alt: `Ảnh minh hoạ: ${siteConfig.name} - ${siteConfig.tagline}`,
 } as const;
 
-export const marketingSitemapRoutes = [
+export interface MarketingSitemapRoute {
+  alternates?: {
+    languages: Record<string, string>;
+  };
+  changeFrequency: "always" | "hourly" | "daily" | "weekly" | "monthly" | "yearly" | "never";
+  path: string;
+  priority: number;
+}
+
+export const marketingSitemapRoutes: readonly MarketingSitemapRoute[] = [
   { path: "/", changeFrequency: "weekly", priority: 1 },
-  { path: "/gioi-thieu", changeFrequency: "monthly", priority: 0.6 },
-  { path: "/en/about", changeFrequency: "monthly", priority: 0.6 },
+  {
+    path: "/gioi-thieu",
+    changeFrequency: "monthly",
+    priority: 0.6,
+    alternates: { languages: { vi: "/gioi-thieu", en: "/en/about" } },
+  },
+  {
+    path: "/en/about",
+    changeFrequency: "monthly",
+    priority: 0.6,
+    alternates: { languages: { vi: "/gioi-thieu", en: "/en/about" } },
+  },
   { path: "/dich-vu", changeFrequency: "weekly", priority: 0.9 },
   { path: "/dich-vu/dong-pin", changeFrequency: "weekly", priority: 0.9 },
+  { path: "/dich-vu/dong-pin-xe-dien-da-nang", changeFrequency: "weekly", priority: 0.9 },
+  { path: "/dich-vu/dong-pin-may-khoan-da-nang", changeFrequency: "weekly", priority: 0.9 },
   { path: "/dich-vu/camera", changeFrequency: "weekly", priority: 0.9 },
   { path: "/dich-vu/den-nang-luong", changeFrequency: "weekly", priority: 0.9 },
   { path: "/dich-vu/pin-luu-tru", changeFrequency: "weekly", priority: 0.9 },
   { path: "/bao-gia", changeFrequency: "weekly", priority: 0.8 },
   { path: "/tra-cuu-bao-hanh", changeFrequency: "weekly", priority: 0.8 },
   { path: "/quyen-rieng-tu", changeFrequency: "yearly", priority: 0.3 },
-] as const;
+];
+
+export function buildPrivateMetadata({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}): Metadata {
+  return {
+    title,
+    description,
+    robots: {
+      index: false,
+      follow: false,
+      googleBot: {
+        index: false,
+        follow: false,
+      },
+    },
+  };
+}
 
 export function buildMarketingMetadata({
   title,
