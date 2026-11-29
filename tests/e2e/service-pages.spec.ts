@@ -38,9 +38,10 @@ test.describe("Service marketing pages", () => {
       await expect(page.getByText(service.scenario)).toBeVisible();
       await expect(page.getByText("Chuẩn bị trước để nhận tư vấn nhanh hơn")).toBeVisible();
 
-      const quoteLink = page.locator(`a[href*="source=${service.quoteSource}"]`);
+      const quoteLink = page.locator(`a[data-quote-source="${service.quoteSource}"]`);
       await expect(quoteLink).toHaveCount(1);
-      await expect(quoteLink).toHaveAttribute("href", new RegExp(`source=${service.quoteSource}`));
+      await expect(quoteLink).toHaveAttribute("href", "/#quote");
+      await expect(page.locator('a[href*="?service="], a[href*="?source="]')).toHaveCount(0);
     });
   }
 });

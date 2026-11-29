@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import { QuoteLink } from "@/components/QuoteLink";
 import type {
   ServicePreviewAccent,
   ServicePreviewItem,
@@ -152,12 +152,12 @@ export function ServicePreviewCatalog({
               </div>
 
               <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-                <Link
+                <QuoteLink
                   href={item.quoteHref}
                   className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 font-body text-sm font-bold transition-colors ${tone.button}`}
                 >
                   {item.ctaLabel}
-                </Link>
+                </QuoteLink>
                 <a
                   href={siteConfig.hotlineHref}
                   className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-3 font-body text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50"

@@ -1,12 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
+import { QuoteLink } from "@/components/QuoteLink";
 import JsonLd from "@/components/seo/JsonLd";
 import { ServiceGuidanceSection } from "@/components/service/ServiceGuidanceSection";
 import { ServiceLocalTrustSection } from "@/components/service/ServiceLocalTrustSection";
 import { ServicePreviewCatalog } from "@/components/service/ServicePreviewCatalog";
 import { storagePreviewItems } from "@/lib/service-previews";
 import { buildMarketingMetadata, siteConfig } from "@/lib/site";
-import { buildBreadcrumbJsonLd, buildServiceJsonLd } from "@/lib/structured-data";
+import { buildBreadcrumbJsonLd, buildFaqJsonLd, buildServiceJsonLd } from "@/lib/structured-data";
 
 export const metadata = buildMarketingMetadata({
   title: "Pin Lưu Trữ & Kích Đề Đà Nẵng",
@@ -129,6 +130,7 @@ export default function StorageBatteryPage() {
             { name: "Dịch vụ", path: "/dich-vu" },
             { name: "Pin lưu trữ & kích đề", path: "/dich-vu/pin-luu-tru" },
           ]),
+          buildFaqJsonLd(serviceFaqs),
         ]}
       />
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
@@ -156,12 +158,13 @@ export default function StorageBatteryPage() {
           </div>
 
           <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:flex sm:flex-row">
-            <Link
-              href="/?service=PIN_LUU_TRU&source=service-pin-luu-tru#quote"
+            <QuoteLink
+              service="PIN_LUU_TRU"
+              source="service-pin-luu-tru"
               className="inline-flex items-center justify-center rounded-2xl bg-slate-900 px-4 py-3.5 text-sm font-bold text-white transition-colors hover:bg-primary sm:px-8 sm:text-lg"
             >
               Tư vấn
-            </Link>
+            </QuoteLink>
             <a
               href={siteConfig.hotlineHref}
               className="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-sm font-bold text-textMain transition-colors hover:border-primary hover:text-primary sm:px-8 sm:text-lg"
@@ -256,12 +259,13 @@ export default function StorageBatteryPage() {
               hệ nguồn dự phòng an toàn, dễ theo dõi theo thời gian.
             </p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <Link
-                href="/?service=PIN_LUU_TRU&source=service-pin-luu-tru#quote"
+              <QuoteLink
+                service="PIN_LUU_TRU"
+                source="service-pin-luu-tru"
                 className="inline-flex items-center justify-center rounded-2xl bg-primary px-6 py-3 font-bold text-white transition-colors hover:bg-red-500"
               >
                 Gửi nhu cầu lưu trữ
-              </Link>
+              </QuoteLink>
               <Link
                 href="/bao-gia"
                 className="inline-flex items-center justify-center rounded-2xl border border-white/15 bg-white/10 px-6 py-3 font-bold text-white transition-colors hover:bg-white/15"

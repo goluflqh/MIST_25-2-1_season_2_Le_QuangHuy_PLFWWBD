@@ -1,5 +1,7 @@
 import CompanyOverview from "@/components/company/CompanyOverview";
+import JsonLd from "@/components/seo/JsonLd";
 import { buildMarketingMetadata } from "@/lib/site";
+import { buildBreadcrumbJsonLd } from "@/lib/structured-data";
 
 const baseMetadata = buildMarketingMetadata({
   title: "Giới thiệu Minh Hồng",
@@ -17,5 +19,15 @@ export const metadata = {
 };
 
 export default function AboutPage() {
-  return <CompanyOverview language="vi" />;
+  return (
+    <>
+      <JsonLd
+        data={buildBreadcrumbJsonLd([
+          { name: "Trang chủ", path: "/" },
+          { name: "Giới thiệu", path: "/gioi-thieu" },
+        ])}
+      />
+      <CompanyOverview language="vi" />
+    </>
+  );
 }

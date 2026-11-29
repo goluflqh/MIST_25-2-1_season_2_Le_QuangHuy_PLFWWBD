@@ -1,9 +1,8 @@
-import { buildMarketingMetadata } from "@/lib/site";
+import { buildPrivateMetadata } from "@/lib/site";
 
-export const metadata = buildMarketingMetadata({
+export const metadata = buildPrivateMetadata({
   title: "Đăng Ký Tài Khoản",
   description: "Trở thành đối tác và khách hàng thành viên của Minh Hồng để nhận ưu đãi.",
-  path: "/dang-ky",
 });
 
 export default function RegisterLayout({ children }: { children: React.ReactNode }) {

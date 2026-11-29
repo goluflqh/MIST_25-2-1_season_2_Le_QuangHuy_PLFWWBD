@@ -1,9 +1,8 @@
-import { buildMarketingMetadata } from "@/lib/site";
+import { buildPrivateMetadata } from "@/lib/site";
 
-export const metadata = buildMarketingMetadata({
+export const metadata = buildPrivateMetadata({
   title: "Tài Khoản",
   description: "Theo dõi yêu cầu tư vấn, lịch sử dịch vụ và thông tin tài khoản khách hàng.",
-  path: "/tai-khoan",
 });
 
 export default function AccountLayout({ children }: { children: React.ReactNode }) {
