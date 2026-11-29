@@ -2,14 +2,14 @@ param(
   [Parameter(Mandatory = $true)]
   [ValidateSet("bootstrap", "setup", "preflight", "prepare", "sync", "9router", "backup", "verify", "cutover", "rollback")]
   [string]$Phase,
-  [string]$SourceHost = "165.22.247.29",
-  [string]$TargetHost = "43.133.33.85",
+  [string]$SourceHost = "",
+  [string]$TargetHost = "",
   [string]$SshUser = "deploy",
   [string]$IdentityFile = "$HOME\.ssh\minhhong_codex_deploy",
-  [string]$TargetKnownHostsFile = "$env:TEMP\minhhong-tencent-known-hosts-codex",
-  [string]$ExpectedTargetHostKeySha256 = "SHA256:DAT/yfuEShbJPojfyTiJgDtvuwM/uNkr4d/l3S6AQ9E",
+  [string]$TargetKnownHostsFile = "",
+  [string]$ExpectedTargetHostKeySha256 = "",
   [string]$RepositoryUrl = "https://github.com/goluflqh/MIST_25-2-1_season_2_Le_QuangHuy_PLFWWBD.git",
-  [string]$TargetHostname = "minhhong-tencent-sgp1",
+  [string]$TargetHostname = "",
   [string]$SiteDomain = "minhhongdanang.page",
   [string]$PowerShellProfilePath = $PROFILE.CurrentUserCurrentHost,
   [switch]$AllowTargetRestore,
@@ -66,11 +66,23 @@ function Invoke-Ssh(
 ) {
   $hostName = if ($Server -eq "source") { $SourceHost } else { $TargetHost }
   $arguments = if ($Server -eq "source") { $sourceSsh } else { $targetSsh }
-  $encodedCommand = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($Command))
+  # PowerShell here-strings inherit the repository's CRLF line endings. Bash
+  # treats the carriage return as part of each token, so normalize commands
+  # before sending them over SSH.
+  $normalizedCommand = $Command.Replace("`r`n", "`n").Replace("`r", "`n")
+  $encodedCommand = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($normalizedCommand))
   & ssh @arguments "$SshUser@$hostName" "echo $encodedCommand | base64 -d | bash"
   if ($LASTEXITCODE -ne 0) {
     throw "SSH $Server that bai (exit $LASTEXITCODE)."
   }
+}
+
+function Normalize-TargetScript([string]$RemotePath) {
+  if ($RemotePath -notmatch '^/[-A-Za-z0-9_./]+$') {
+    throw "Duong dan script target khong hop le: $RemotePath"
+  }
+  $normalizedPath = "{0}.normalized" -f $RemotePath
+  Invoke-Ssh "target" "tr -d '\015' < '$RemotePath' > '$normalizedPath' && mv '$normalizedPath' '$RemotePath'"
 }
 
 function Copy-FromServer(
@@ -98,6 +110,12 @@ function Assert-LocalSshPrerequisites {
   Assert-Command "scp"
   Assert-Command "ssh-keygen"
 
+  if ([string]::IsNullOrWhiteSpace($SourceHost) -or [string]::IsNullOrWhiteSpace($TargetHost)) {
+    throw "Phai khai bao ro -SourceHost va -TargetHost da xac minh cho lan chuyen."
+  }
+  if ([string]::IsNullOrWhiteSpace($TargetKnownHostsFile) -or [string]::IsNullOrWhiteSpace($ExpectedTargetHostKeySha256)) {
+    throw "Phai khai bao ro -TargetKnownHostsFile va -ExpectedTargetHostKeySha256 da doi chieu."
+  }
   if (-not (Test-Path -LiteralPath $IdentityFile)) {
     throw "Khong tim thay private key: $IdentityFile"
   }
@@ -125,6 +143,7 @@ function Invoke-BootstrapTarget {
     throw "Khong tim thay bootstrap script: $bootstrapPath"
   }
   Copy-ToTarget $bootstrapPath "/tmp/bootstrap-target-vps.sh"
+  Normalize-TargetScript "/tmp/bootstrap-target-vps.sh"
   Invoke-Ssh "target" "chmod 700 /tmp/bootstrap-target-vps.sh && REPOSITORY_URL='$RepositoryUrl' TARGET_HOSTNAME='$TargetHostname' SITE_DOMAIN='$SiteDomain' /tmp/bootstrap-target-vps.sh && rm -f /tmp/bootstrap-target-vps.sh"
 
   $runPath = Join-Path $transferRoot ("bootstrap-env-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
@@ -140,7 +159,7 @@ function Invoke-BootstrapTarget {
 function Invoke-Preflight {
   Assert-LocalSshPrerequisites
 
-  Write-Output "Kiem tra DigitalOcean..."
+  Write-Output "Kiem tra source..."
   Invoke-Ssh "source" @'
 set -eu
 test "$(hostname)" != ""
@@ -157,7 +176,7 @@ systemctl is-active --quiet caddy
 printf 'SOURCE_READY\n'
 '@
 
-  Write-Output "Kiem tra Tencent..."
+  Write-Output "Kiem tra target..."
   Invoke-Ssh "target" @'
 set -eu
 test -d /opt/minhhong-next
@@ -200,7 +219,7 @@ function Sync-ProductionData {
   $runPath = Join-Path $transferRoot $runId
   New-Item -ItemType Directory -Force -Path $runPath | Out-Null
 
-  Write-Output "Tao snapshot production tren DigitalOcean..."
+  Write-Output "Tao snapshot production tren source..."
   Invoke-Ssh "source" @'
 set -eu
 cd /opt/minhhong-next
@@ -209,7 +228,14 @@ docker exec minhhong-postgres-prod pg_dump -U minhhong -d minhhong_next --format
 cp .env /tmp/minhhong-production.env
 chmod 600 /tmp/minhhong-production.env
 if test -d /home/deploy/.9router; then
-  tar -C /home/deploy -czf /tmp/minhhong-9router.tgz .9router
+  # Keep 9router's state (database, auth, secrets, usage, logs and MITM
+  # settings). The native package on the target recreates its dependency tree
+  # and downloads cloudflared on demand, so omit those large runtime payloads
+  # from the cross-server transfer.
+  tar -C /home/deploy -czf /tmp/minhhong-9router.tgz \
+    --exclude='.9router/bin' \
+    --exclude='.9router/runtime/node_modules' \
+    .9router
 fi
 printf 'SOURCE_SNAPSHOT_READY\n'
 '@
@@ -252,7 +278,9 @@ chown -R deploy:deploy /home/deploy/.9router
 docker compose build app migrate
 docker compose --profile migrate run --rm -T migrate
 docker compose up -d app
-sudo ufw allow in on br-05661dc37f3f from 172.18.0.0/16 to 172.18.0.1 port 20128 proto tcp comment 'Docker to 9router' >/dev/null
+timeout 90s bash -c 'until docker compose ps --status running --services | grep -qx app; do sleep 2; done'
+curl --fail --silent --show-error --max-time 20 http://127.0.0.1:3000/ >/dev/null
+sudo ufw allow from 172.18.0.0/16 to 172.18.0.1 port 20128 proto tcp comment 'Docker to 9router' >/dev/null
 sudo systemctl enable --now 9router.service
 printf 'TARGET_DATA_RESTORED\n'
 '@
@@ -269,6 +297,8 @@ docker exec minhhong-postgres-prod pg_restore -U minhhong -d minhhong_next --cle
 docker compose build app migrate
 docker compose --profile migrate run --rm -T migrate
 docker compose up -d app
+timeout 90s bash -c 'until docker compose ps --status running --services | grep -qx app; do sleep 2; done'
+curl --fail --silent --show-error --max-time 20 http://127.0.0.1:3000/ >/dev/null
 printf 'TARGET_DATA_RESTORED_WITHOUT_9ROUTER_ARCHIVE\n'
 '@
   }
@@ -295,6 +325,7 @@ function Sync-BackupAutomation {
   }
   Copy-FromServer "source" "/home/deploy/.config/rclone/rclone.conf" $rcloneConfigPath
   Copy-ToTarget $backupScriptPath "/tmp/minhhong-backup-db.sh"
+  Normalize-TargetScript "/tmp/minhhong-backup-db.sh"
   Copy-ToTarget $rcloneConfigPath "/tmp/minhhong-rclone.conf"
 
   Invoke-Ssh "target" @'
@@ -332,6 +363,7 @@ function Sync-NineRouterTooling {
     throw "Khong tim thay updater trong repo: $updaterPath"
   }
   Copy-ToTarget $updaterPath "/tmp/9router-safe-update"
+  Normalize-TargetScript "/tmp/9router-safe-update"
   Invoke-Ssh "target" @'
 set -eu
 sudo install -o root -g root -m 755 /tmp/9router-safe-update /usr/local/bin/9router-safe-update
@@ -356,6 +388,7 @@ test "$(systemctl is-active caddy 2>/dev/null || true)" != "active"
 if systemctl list-unit-files 9router.service >/dev/null 2>&1; then
   systemctl is-active --quiet 9router.service
   ss -ltn | grep -q ':20128 '
+  curl --fail --silent --show-error --max-time 20 http://172.18.0.1:20128/api/health >/dev/null
 fi
 printf 'TARGET_VERIFIED_CADDY_OFF\n'
 '@
@@ -376,13 +409,13 @@ function Invoke-Cutover {
     Invoke-Ssh "target" "sudo systemctl enable --now caddy && systemctl is-active --quiet caddy"
     Set-WindowsNineRouterVpsHost $TargetHost
   } catch {
-    Write-Warning "Cutover loi; khoi dong lai app DigitalOcean."
+    Write-Warning "Cutover loi; khoi dong lai app source."
     Invoke-Ssh "source" "cd $projectPath && docker compose up -d app"
     throw
   }
 
   Write-Output "TARGET_LIVE_READY. Hay doi DNS A record sang $TargetHost, sau do kiem tra public."
-  Write-Output "Chua xoa hoac tat database DigitalOcean; rollback van san sang."
+  Write-Output "Chua xoa hoac tat database source; rollback van san sang."
 }
 
 function Invoke-Rollback {
