@@ -9,5 +9,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
     lastModified,
     changeFrequency: route.changeFrequency,
     priority: route.priority,
+    ...(route.alternates
+      ? {
+          alternates: {
+            languages: Object.fromEntries(
+              Object.entries(route.alternates.languages).map(([lang, path]) => [
+                lang,
+                getAbsoluteUrl(path),
+              ])
+            ),
+          },
+        }
+      : {}),
   }));
 }

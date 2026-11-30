@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect } from "react";
+import { QuoteLink } from "@/components/QuoteLink";
 
 export default function PricingError({
   error,
@@ -31,12 +31,12 @@ export default function PricingError({
           >
             Thử lại
           </button>
-          <Link
-            href="/?source=pricing-page#quote"
+          <QuoteLink
+            source="pricing-page"
             className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50"
           >
             Gửi yêu cầu báo giá
-          </Link>
+          </QuoteLink>
         </div>
       </div>
     </div>

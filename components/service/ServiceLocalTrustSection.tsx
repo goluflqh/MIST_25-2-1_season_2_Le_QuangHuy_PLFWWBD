@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { QuoteLink } from "@/components/QuoteLink";
 import { siteConfig } from "@/lib/site";
 
 type LocalTrustAccent = "blue" | "green" | "red" | "yellow";
@@ -87,12 +87,12 @@ export function ServiceLocalTrustSection({
           </div>
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <Link
+            <QuoteLink
               href={quoteHref}
               className={`inline-flex items-center justify-center rounded-2xl px-5 py-3 text-sm font-bold transition-colors ${styles.button}`}
             >
               Gửi tình huống cần tư vấn
-            </Link>
+            </QuoteLink>
             <a
               href={siteConfig.mapUrl}
               className="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition-colors hover:border-primary hover:text-primary"

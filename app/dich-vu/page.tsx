@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { QuoteLink } from "@/components/QuoteLink";
 import JsonLd from "@/components/seo/JsonLd";
 import { buildMarketingMetadata } from "@/lib/site";
 import { buildBreadcrumbJsonLd } from "@/lib/structured-data";
@@ -48,7 +49,7 @@ const services = [
 
 export default function ServicesHubPage() {
   return (
-    <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
       <JsonLd
         data={buildBreadcrumbJsonLd([
           { name: "Trang chủ", path: "/" },
@@ -67,12 +68,12 @@ export default function ServicesHubPage() {
           Mỗi hạng mục đều cần kiểm tra nhu cầu sử dụng, tình trạng thiết bị hoặc vị trí lắp trước
           khi chốt cấu hình và báo giá.
         </p>
-        <Link
-          href="/?source=services-hub#quote"
+        <QuoteLink
+          source="services-hub"
           className="mt-6 inline-flex rounded-2xl bg-slate-900 px-5 py-3 font-heading text-sm font-bold text-white transition-colors hover:bg-primary sm:px-7 sm:text-base"
         >
           Nhận tư vấn theo nhu cầu
-        </Link>
+        </QuoteLink>
       </section>
 
       <section className="mt-12" aria-labelledby="service-list-heading">
@@ -126,7 +127,27 @@ export default function ServicesHubPage() {
           Hình ảnh trên dùng để minh hoạ nhóm dịch vụ và cấu hình tham khảo, không phải ảnh công
           trình hoặc cam kết cấu hình cố định.
         </p>
+
+        <div className="mt-6 rounded-[1.5rem] border border-red-100 bg-red-50/50 p-5 sm:p-6">
+          <h3 className="font-heading text-lg font-extrabold text-slate-900">
+            Chuyên mục đóng pin được tìm nhiều tại Đà Nẵng
+          </h3>
+          <div className="mt-3 flex flex-wrap gap-3">
+            <Link
+              href="/dich-vu/dong-pin-xe-dien-da-nang"
+              className="rounded-xl border border-red-200 bg-white px-4 py-2.5 font-body text-sm font-bold text-slate-800 transition-colors hover:border-primary hover:text-primary"
+            >
+              Đóng pin xe điện Đà Nẵng (48V / 60V / 72V)
+            </Link>
+            <Link
+              href="/dich-vu/dong-pin-may-khoan-da-nang"
+              className="rounded-xl border border-red-200 bg-white px-4 py-2.5 font-body text-sm font-bold text-slate-800 transition-colors hover:border-primary hover:text-primary"
+            >
+              Đóng pin máy khoan, máy mài Đà Nẵng (12V / 18V / 21V)
+            </Link>
+          </div>
+        </div>
       </section>
-    </main>
+    </div>
   );
 }

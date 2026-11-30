@@ -144,7 +144,23 @@ export default function Footer() {
                     href="/dich-vu/dong-pin"
                     className="block rounded-lg bg-slate-800/60 px-3 py-2 text-slate-300 transition-colors hover:text-yellow-400 sm:bg-transparent sm:px-0 sm:py-0 sm:text-slate-400"
                   >
-                    Dịch Vụ Đóng Pin
+                    Đóng Pin Lithium Đà Nẵng
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/dich-vu/dong-pin-xe-dien-da-nang"
+                    className="block rounded-lg bg-slate-800/60 px-3 py-2 text-slate-300 transition-colors hover:text-yellow-400 sm:bg-transparent sm:px-0 sm:py-0 sm:text-slate-400"
+                  >
+                    Đóng Pin Xe Điện Đà Nẵng
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/dich-vu/dong-pin-may-khoan-da-nang"
+                    className="block rounded-lg bg-slate-800/60 px-3 py-2 text-slate-300 transition-colors hover:text-yellow-400 sm:bg-transparent sm:px-0 sm:py-0 sm:text-slate-400"
+                  >
+                    Đóng Pin Máy Khoan Đà Nẵng
                   </Link>
                 </li>
                 <li>

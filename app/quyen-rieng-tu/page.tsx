@@ -1,4 +1,6 @@
+import JsonLd from "@/components/seo/JsonLd";
 import { buildMarketingMetadata, siteConfig } from "@/lib/site";
+import { buildBreadcrumbJsonLd } from "@/lib/structured-data";
 
 export const metadata = buildMarketingMetadata({
   title: "Quyền Riêng Tư",
@@ -9,7 +11,13 @@ export const metadata = buildMarketingMetadata({
 
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-16">
+    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-16">
+      <JsonLd
+        data={buildBreadcrumbJsonLd([
+          { name: "Trang chủ", path: "/" },
+          { name: "Quyền riêng tư", path: "/quyen-rieng-tu" },
+        ])}
+      />
       <span className="inline-flex rounded-full border border-slate-200 bg-slate-50 px-3 py-1 font-body text-sm font-semibold text-slate-600">
         Quyền riêng tư
       </span>
@@ -63,6 +71,6 @@ export default function PrivacyPage() {
           </p>
         </section>
       </div>
-    </main>
+    </div>
   );
 }

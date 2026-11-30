@@ -3,6 +3,7 @@ import { AuthProvider } from "@/components/AuthProvider";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import ChatbotWidget from "@/components/ChatbotWidget";
+import Analytics from "@/components/seo/Analytics";
 import { getNotificationCountForUser } from "@/lib/notifications";
 import { getCurrentSessionUser } from "@/lib/session";
 import { defaultOpenGraphImage, siteConfig, siteUrl } from "@/lib/site";
@@ -41,9 +42,6 @@ export const metadata: Metadata = {
     siteConfig.name,
     "điện máy",
   ],
-  alternates: {
-    canonical: "/",
-  },
   openGraph: {
     title: `${siteConfig.name} - ${siteConfig.tagline}`,
     description: siteConfig.ogDescription,
@@ -112,6 +110,7 @@ export default async function RootLayout({
           </main>
           <Footer />
           <ChatbotWidget />
+          <Analytics />
         </AuthProvider>
       </body>
     </html>

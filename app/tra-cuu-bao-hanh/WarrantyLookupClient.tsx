@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
+import { useAuth } from "@/components/AuthProvider";
 
 type WarrantyStatus = "active" | "expired" | "unknown";
 
@@ -75,6 +76,7 @@ function isWarrantySummary(value: unknown): value is WarrantySummary {
 }
 
 export default function WarrantyLookupClient() {
+  const { user } = useAuth();
   const [phone, setPhone] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -224,10 +226,10 @@ export default function WarrantyLookupClient() {
             <p className="mt-8 font-body text-sm leading-6 text-slate-500">
               Đã có tài khoản?{" "}
               <Link
-                href="/tai-khoan"
+                href={user ? "/tai-khoan" : "/dang-nhap"}
                 className="font-bold text-primary underline decoration-red-200 underline-offset-4 transition-colors hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
               >
-                Mở trang Tài khoản
+                {user ? "Mở trang Tài khoản" : "Đăng nhập tài khoản"}
               </Link>{" "}
               để xem các phiếu đã được liên kết.
             </p>

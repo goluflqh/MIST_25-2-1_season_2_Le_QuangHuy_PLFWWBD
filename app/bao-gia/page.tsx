@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { QuoteLink } from "@/components/QuoteLink";
 import JsonLd from "@/components/seo/JsonLd";
 import { getDefaultPricingByCategory } from "@/lib/default-pricing";
 import { hasPriceUnit, normalizePriceRange, toValidPricingDate } from "@/lib/pricing-display";
@@ -251,12 +251,12 @@ export default async function PricingPage() {
           >
             Gọi {siteConfig.hotlineDisplay}
           </a>
-          <Link
-            href="/?source=pricing-page#quote"
+          <QuoteLink
+            source="pricing-page"
             className="inline-flex items-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-6 py-3 font-heading font-bold text-white transition-colors hover:bg-white/20"
           >
             Gửi yêu cầu
-          </Link>
+          </QuoteLink>
         </div>
       </div>
       </div>

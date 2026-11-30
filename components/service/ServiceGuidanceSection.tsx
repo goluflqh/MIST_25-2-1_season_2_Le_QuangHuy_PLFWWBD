@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { QuoteLink } from "@/components/QuoteLink";
 
 type GuidanceAccent = "blue" | "green" | "red" | "yellow";
 
@@ -76,12 +77,12 @@ export function ServiceGuidanceSection({
             các mục giá đang được bật, còn báo giá cuối vẫn dựa trên kiểm tra thực tế.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <Link
+            <QuoteLink
               href={quoteHref}
               className={`inline-flex items-center justify-center rounded-2xl px-5 py-3 text-sm font-bold transition-colors ${styles.primaryLink}`}
             >
               Gửi thông tin cần tư vấn
-            </Link>
+            </QuoteLink>
             <Link
               href="/bao-gia"
               className="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition-colors hover:border-primary hover:text-primary"

@@ -1,17 +1,18 @@
 import Image from "next/image";
 import Link from "next/link";
+import { QuoteLink } from "@/components/QuoteLink";
 import JsonLd from "@/components/seo/JsonLd";
 import { ServiceGuidanceSection } from "@/components/service/ServiceGuidanceSection";
 import { ServiceLocalTrustSection } from "@/components/service/ServiceLocalTrustSection";
 import { ServicePreviewCatalog } from "@/components/service/ServicePreviewCatalog";
 import { batteryPreviewItems } from "@/lib/service-previews";
 import { buildMarketingMetadata, siteConfig } from "@/lib/site";
-import { buildBreadcrumbJsonLd, buildServiceJsonLd } from "@/lib/structured-data";
+import { buildBreadcrumbJsonLd, buildFaqJsonLd, buildServiceJsonLd } from "@/lib/structured-data";
 
 export const metadata = buildMarketingMetadata({
-  title: "Đóng Pin Lithium Đà Nẵng",
+  title: "Đóng Pin Lithium Đà Nẵng – Xe Điện, Máy Khoan, Test 0đ",
   description:
-    "Điện máy pin Minh Hồng nhận đóng pin xe điện, sửa pin lithium, thay cell, làm pin máy khoan, loa kéo và bộ pin theo yêu cầu tại Đà Nẵng.",
+    "Điện máy pin Minh Hồng tại Đà Nẵng chuyên đóng pin Lithium, pin đóng xe điện, máy khoan, loa kéo, thay cell và sửa mạch BMS. Kiểm tra pin 0đ, tra cứu bảo hành bằng SĐT.",
   path: "/dich-vu/dong-pin",
 });
 
@@ -79,14 +80,51 @@ const priceFactors = [
 
 const serviceFaqs = [
   {
+    question: "Có được kiểm tra tình trạng pin miễn phí trước khi chốt sửa hay đóng mới không?",
+    answer:
+      "Có. Minh Hồng kiểm tra sơ bộ tình trạng cell, điện áp, nội trở và mạch BMS miễn phí (0đ), báo rõ phần nên phục hồi hay cần đóng mới trước khi khách quyết định.",
+  },
+  {
     question: "Có thể báo giá cố định ngay qua tin nhắn không?",
     answer:
-      "Chỉ có thể báo mức tham khảo. Pin cần kiểm tra điện áp, cell, BMS và tải dùng trước khi chốt giá chính xác.",
+      "Chỉ có thể báo mức tham khảo. Pin cần kiểm tra điện áp, cell, BMS và tải dùng trước khi chốt giá chính xác theo đúng thiết bị.",
+  },
+  {
+    question: "Xe đạp điện, xe máy điện đang dùng ắc quy chì có chuyển sang đóng pin Lithium được không?",
+    answer:
+      "Được, sau khi đo kích thước khoang pin, kiểm tra công suất động cơ và chọn mạch BMS cùng bộ sạc tương thích để đảm bảo an toàn và độ bền.",
+  },
+  {
+    question: "Pin máy khoan bị yếu có nhất thiết phải đóng lại toàn bộ cell không?",
+    answer:
+      "Không bắt buộc. Kỹ thuật sẽ đo độ đồng đều nội trở từng cell; nếu chỉ lệch áp hoặc hỏng mạch BMS có thể xử lý tiết kiệm hơn, còn nếu cell đã chai đều thì nên thay đồng bộ để pin bền.",
+  },
+  {
+    question: "Sau khi đóng pin tại Minh Hồng có tra cứu bảo hành online được không?",
+    answer:
+      "Có. Khách hàng có thể vào mục Tra cứu bảo hành trên website và nhập số điện thoại đã ghi trên phiếu để xem nhanh trạng thái và thời hạn bảo hành.",
   },
   {
     question: "Nếu bảng giá trên web thay đổi thì sao?",
     answer:
       "Trang web hiển thị theo dữ liệu báo giá đang được bật từ dashboard quản trị, nên Minh Hồng có thể cập nhật khi vật tư hoặc cấu hình thay đổi.",
+  },
+] as const;
+
+const specializedBatteryLinks = [
+  {
+    badge: "Tìm nhiều nhất",
+    description:
+      "Tư vấn đóng mới, phục hồi hoặc nâng cấp từ ắc quy chì lên pin Lithium 48V, 60V, 72V vừa đúng khoang xe.",
+    href: "/dich-vu/dong-pin-xe-dien-da-nang",
+    title: "Đóng pin xe điện Đà Nẵng",
+  },
+  {
+    badge: "Cho thợ & xưởng",
+    description:
+      "Thay cell xả cao 18650/21700, đo nội trở và cân mạch BMS cho máy khoan, máy mài, máy bắn vít 12V, 18V, 21V.",
+    href: "/dich-vu/dong-pin-may-khoan-da-nang",
+    title: "Đóng pin máy khoan Đà Nẵng",
   },
 ] as const;
 
@@ -129,6 +167,7 @@ export default function BatteryServicePage() {
             { name: "Dịch vụ", path: "/dich-vu" },
             { name: "Đóng pin Lithium", path: "/dich-vu/dong-pin" },
           ]),
+          buildFaqJsonLd(serviceFaqs),
         ]}
       />
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
@@ -139,12 +178,12 @@ export default function BatteryServicePage() {
             Đóng pin Lithium
           </span>
           <h1 className="mt-5 bg-linear-to-r from-red-800 via-primary to-orange-500 bg-clip-text font-heading text-3xl font-extrabold leading-tight text-transparent md:text-6xl">
-            Đóng pin đúng tải, bền để dùng thật.
+            Đóng pin Lithium Đà Nẵng đúng tải, bền để dùng thật.
           </h1>
           <p className="mt-4 max-w-3xl font-body text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
-            Minh Hồng nhận đóng mới hoặc phục hồi pin cho xe điện, máy công cụ, loa kéo và
-            các bộ pin cần làm theo thông số riêng. Cách làm ưu tiên kiểm tra tải thật,
-            giải thích rõ linh kiện và bàn giao để khách dễ theo dõi về sau.
+            Điện máy pin Minh Hồng nhận đóng mới, làm pin đóng và phục hồi pin Lithium tại Đà Nẵng
+            cho xe đạp điện, xe máy điện, máy khoan, máy mài, loa kéo và bộ pin theo thông số riêng.
+            Kiểm tra pin 0đ trước khi làm, nói rõ linh kiện và hỗ trợ tra cứu bảo hành bằng SĐT.
           </p>
 
           <div className="mt-7 hidden gap-3 sm:grid sm:grid-cols-3">
@@ -156,12 +195,13 @@ export default function BatteryServicePage() {
           </div>
 
           <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:flex sm:flex-row">
-            <Link
-              href="/?service=DONG_PIN&source=service-dong-pin#quote"
+            <QuoteLink
+              service="DONG_PIN"
+              source="service-dong-pin"
               className="inline-flex items-center justify-center rounded-2xl bg-slate-900 px-4 py-3.5 text-sm font-bold text-white transition-colors hover:bg-primary sm:px-8 sm:text-lg"
             >
               Tư vấn
-            </Link>
+            </QuoteLink>
             <a
               href={siteConfig.hotlineHref}
               className="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-sm font-bold text-textMain transition-colors hover:border-primary hover:text-primary sm:px-8 sm:text-lg"
@@ -194,6 +234,41 @@ export default function BatteryServicePage() {
             </div>
           </div>
         </div>
+      </section>
+
+      <section className="mb-14 grid gap-5 md:grid-cols-2" aria-labelledby="specialized-battery-heading">
+        <div className="md:col-span-2">
+          <h2 id="specialized-battery-heading" className="font-heading text-2xl font-extrabold text-slate-900 sm:text-3xl">
+            Xem hướng dẫn chi tiết theo từng dòng thiết bị
+          </h2>
+          <p className="mt-2 font-body text-sm leading-6 text-slate-600 sm:text-base">
+            Chọn đúng nhóm thiết bị bạn đang cần làm để xem cấu hình phổ biến, lưu ý kỹ thuật và thông tin cần chuẩn bị.
+          </p>
+        </div>
+        {specializedBatteryLinks.map((item) => (
+          <article
+            key={item.href}
+            className="flex flex-col justify-between rounded-[1.75rem] border border-red-100 bg-white p-6 shadow-[0_18px_60px_-45px_rgba(127,29,29,0.28)]"
+          >
+            <div>
+              <span className="inline-flex rounded-full border border-red-100 bg-red-50 px-3 py-1 text-xs font-bold text-primary">
+                {item.badge}
+              </span>
+              <h3 className="mt-3 font-heading text-xl font-extrabold text-slate-900">
+                {item.title}
+              </h3>
+              <p className="mt-2 font-body text-sm leading-6 text-slate-600">
+                {item.description}
+              </p>
+            </div>
+            <Link
+              href={item.href}
+              className="mt-5 inline-flex items-center font-body text-sm font-bold text-primary hover:text-red-700"
+            >
+              Xem trang chi tiết →
+            </Link>
+          </article>
+        ))}
       </section>
 
       <ServicePreviewCatalog
@@ -256,12 +331,13 @@ export default function BatteryServicePage() {
               thiết bị, thay vì đẩy khách vào một bài toán quá tay.
             </p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <Link
-                href="/?service=DONG_PIN&source=service-dong-pin#quote"
+              <QuoteLink
+                service="DONG_PIN"
+                source="service-dong-pin"
                 className="inline-flex items-center justify-center rounded-2xl bg-primary px-6 py-3 font-bold text-white transition-colors hover:bg-red-500"
               >
                 Gửi nhu cầu đóng pin
-              </Link>
+              </QuoteLink>
               <Link
                 href="/bao-gia"
                 className="inline-flex items-center justify-center rounded-2xl border border-white/15 bg-white/10 px-6 py-3 font-bold text-white transition-colors hover:bg-white/15"
