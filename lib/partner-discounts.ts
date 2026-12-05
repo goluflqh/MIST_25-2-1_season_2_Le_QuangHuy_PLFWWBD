@@ -67,7 +67,9 @@ export function calculatePartnerPurchaseAmounts(
     throw new RangeError("Chiết khấu phải nằm trong khoảng 0 đến 100%.");
   }
 
-  const grossAmount = Math.round(quantity * unitPrice);
+  const safeQuantity = Number.isFinite(quantity) && quantity > 0 ? quantity : 0;
+  const safeUnitPrice = Number.isFinite(unitPrice) && unitPrice > 0 ? unitPrice : 0;
+  const grossAmount = Math.round(safeQuantity * safeUnitPrice);
   const discountAmount = Math.round(grossAmount * percent / 100);
 
   return {

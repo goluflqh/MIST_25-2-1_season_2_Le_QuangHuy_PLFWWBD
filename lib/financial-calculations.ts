@@ -11,10 +11,41 @@ export interface PartnerEntryFinancialInput {
   entryType: string;
 }
 
-function nonNegativeMoney(value: number | null | undefined) {
-  const amount = Number(value || 0);
-  if (!Number.isFinite(amount) || amount < 0) return 0;
+type RecognizedPartnerEntryType =
+  | "OPENING_BALANCE"
+  | "PURCHASE"
+  | "PAYMENT"
+  | "RETURN"
+  | "ADJUSTMENT";
+
+function finiteMoney(value: number | null | undefined) {
+  const amount = Number(value ?? 0);
+  if (!Number.isFinite(amount) || amount === 0) return 0;
   return amount;
+}
+
+function nonNegativeMoney(value: number | null | undefined) {
+  const amount = finiteMoney(value);
+  return amount < 0 ? 0 : amount;
+}
+
+function normalizePartnerEntry(entry: PartnerEntryFinancialInput): {
+  amount: number;
+  entryType: RecognizedPartnerEntryType | null;
+} {
+  const raw = finiteMoney(entry.amount);
+
+  switch (entry.entryType) {
+    case "OPENING_BALANCE":
+    case "PURCHASE":
+    case "PAYMENT":
+    case "RETURN":
+      return { amount: Math.abs(raw), entryType: entry.entryType };
+    case "ADJUSTMENT":
+      return { amount: raw, entryType: "ADJUSTMENT" };
+    default:
+      return { amount: 0, entryType: null };
+  }
 }
 
 export function getServiceOrderPayableAmount(order: ServiceOrderFinancialInput) {
@@ -62,15 +93,14 @@ export function summarizeServiceOrderFinancials<T extends ServiceOrderFinancialI
 export function getPartnerEntrySignedAmount(entry: PartnerEntryFinancialInput) {
   if (entry.countsInDebt === false) return 0;
 
-  if (entry.entryType === "PAYMENT" || entry.entryType === "RETURN") {
-    return -Math.abs(entry.amount);
+  const { amount, entryType } = normalizePartnerEntry(entry);
+  if (!entryType || amount === 0) return 0;
+
+  if (entryType === "PAYMENT" || entryType === "RETURN") {
+    return -amount;
   }
 
-  if (entry.entryType === "ADJUSTMENT") {
-    return entry.amount;
-  }
-
-  return Math.abs(entry.amount);
+  return amount;
 }
 
 export function getPartnerBalance(entries: PartnerEntryFinancialInput[]) {
@@ -80,22 +110,25 @@ export function getPartnerBalance(entries: PartnerEntryFinancialInput[]) {
 export function summarizePartnerLedgerEntries<T extends PartnerEntryFinancialInput>(entries: T[]) {
   return entries.reduce(
     (summary, entry) => {
+      const { amount, entryType } = normalizePartnerEntry(entry);
+      if (!entryType) return summary;
+
       const signedAmount = getPartnerEntrySignedAmount(entry);
 
-      if (entry.entryType === "OPENING_BALANCE") summary.openingBalance += entry.amount;
-      if (entry.entryType === "PURCHASE") summary.purchased += entry.amount;
-      if (entry.entryType === "PAYMENT") summary.paid += entry.amount;
-      if (entry.entryType === "RETURN") summary.returned += entry.amount;
-      if (entry.entryType === "ADJUSTMENT") summary.adjusted += signedAmount;
+      if (entryType === "OPENING_BALANCE") summary.openingBalance += amount;
+      if (entryType === "PURCHASE") summary.purchased += amount;
+      if (entryType === "PAYMENT") summary.paid += amount;
+      if (entryType === "RETURN") summary.returned += amount;
+      if (entryType === "ADJUSTMENT") summary.adjusted += signedAmount;
 
       if (entry.countsInDebt === false) {
-        summary.referenceOnly += entry.amount;
+        summary.referenceOnly += Math.abs(amount);
       } else {
-        if (entry.entryType === "OPENING_BALANCE") summary.countedOpeningBalance += entry.amount;
-        if (entry.entryType === "PURCHASE") summary.countedPurchased += entry.amount;
-        if (entry.entryType === "PAYMENT") summary.countedPaid += entry.amount;
-        if (entry.entryType === "RETURN") summary.countedReturned += entry.amount;
-        if (entry.entryType === "ADJUSTMENT") summary.countedAdjusted += signedAmount;
+        if (entryType === "OPENING_BALANCE") summary.countedOpeningBalance += amount;
+        if (entryType === "PURCHASE") summary.countedPurchased += amount;
+        if (entryType === "PAYMENT") summary.countedPaid += amount;
+        if (entryType === "RETURN") summary.countedReturned += amount;
+        if (entryType === "ADJUSTMENT") summary.countedAdjusted += signedAmount;
       }
 
       if (signedAmount > 0) summary.increase += signedAmount;

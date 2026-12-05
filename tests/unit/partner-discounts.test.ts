@@ -42,6 +42,29 @@ test("rejects discount percentages outside the supported range", () => {
   assert.throws(() => calculatePartnerPurchaseAmounts(1, 100_000, 101), /0.*100/);
 });
 
+test("clamps negative or non-finite quantity and unitPrice to finite non-negative amounts", () => {
+  assert.deepEqual(calculatePartnerPurchaseAmounts(-5, 100_000, 10), {
+    discountAmount: 0,
+    discountPercent: 10,
+    grossAmount: 0,
+    netAmount: 0,
+  });
+
+  assert.deepEqual(calculatePartnerPurchaseAmounts(Number.NaN, 100_000, 10), {
+    discountAmount: 0,
+    discountPercent: 10,
+    grossAmount: 0,
+    netAmount: 0,
+  });
+
+  assert.deepEqual(calculatePartnerPurchaseAmounts(2, Number.POSITIVE_INFINITY, 10), {
+    discountAmount: 0,
+    discountPercent: 10,
+    grossAmount: 0,
+    netAmount: 0,
+  });
+});
+
 test("parses only complete optional discount percentages", () => {
   assert.equal(parsePartnerDiscountPercent("15"), 15);
   assert.equal(parsePartnerDiscountPercent("15%"), 15);
