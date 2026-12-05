@@ -3,14 +3,22 @@
  * Prevents XSS and ensures data consistency.
  */
 
-/** Strip HTML tags and trim whitespace */
+/** Strip HTML tags and trim whitespace idempotently (including encoded/nested tags) */
 export function sanitizeText(input: string): string {
-  return input
-    .replace(/<[^>]*>/g, "")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&amp;/g, "&")
-    .trim();
+  let result = String(input ?? "");
+
+  for (let pass = 0; pass < 5; pass += 1) {
+    const next = result
+      .replace(/&amp;/gi, "&")
+      .replace(/&lt;/gi, "<")
+      .replace(/&gt;/gi, ">")
+      .replace(/<[^<>]*>/g, "");
+
+    if (next === result) break;
+    result = next;
+  }
+
+  return result.trim();
 }
 
 /** Normalize Vietnamese phone number to 0xxx format */

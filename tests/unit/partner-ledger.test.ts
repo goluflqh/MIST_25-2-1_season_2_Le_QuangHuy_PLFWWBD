@@ -194,3 +194,61 @@ test("serializes partner totals with purchase, payment, return and reference buc
   assert.equal(serialized.ledgerEntries[1].receivedGoods, true);
   assert.equal(serialized.ledgerEntries[2].signedAmount, 0);
 });
+
+test("rejects negative amounts and unit prices for non-adjustment entries", () => {
+  for (const entryType of ["OPENING_BALANCE", "PURCHASE", "PAYMENT", "RETURN"]) {
+    for (const amount of [-500_000, "-500000", "-500.000", " -100k ", "−250.000"]) {
+      assert.throws(() => normalizePartnerEntryPayload({
+        amount,
+        description: `Negative ${entryType}`,
+        entryType,
+        partnerId: "partner_long",
+      }), /số tiền dương/);
+    }
+  }
+
+  assert.throws(() => normalizePartnerEntryPayload({
+    amount: 400_000,
+    description: "Negative unit price",
+    discountPercent: 10,
+    entryType: "PURCHASE",
+    partnerId: "partner_long",
+    quantity: 2,
+    unitPrice: "-50000",
+  }), /Đơn giá.*dương/);
+});
+
+test("preserves signed adjustments and 100% discounted purchases while rejecting zero adjustments", () => {
+  assert.equal(normalizePartnerEntryPayload({
+    amount: "-50.000",
+    description: "Giảm công nợ",
+    entryType: "ADJUSTMENT",
+    partnerId: "partner_long",
+  }).amount, -50_000);
+
+  assert.equal(normalizePartnerEntryPayload({
+    amount: -75_000,
+    description: "Giảm công nợ số",
+    entryType: "ADJUSTMENT",
+    partnerId: "partner_long",
+  }).amount, -75_000);
+
+  assert.throws(() => normalizePartnerEntryPayload({
+    amount: 0,
+    description: "Điều chỉnh bằng 0",
+    entryType: "ADJUSTMENT",
+    partnerId: "partner_long",
+  }), /khác 0đ/);
+
+  const fullDiscount = normalizePartnerEntryPayload({
+    amount: 100_000,
+    description: "Chiết khấu 100%",
+    discountPercent: 100,
+    entryType: "PURCHASE",
+    partnerId: "partner_long",
+    quantity: 2,
+    unitPrice: 50_000,
+  });
+  assert.equal(fullDiscount.amount, 0);
+  assert.equal(fullDiscount.discountAmount, 100_000);
+});

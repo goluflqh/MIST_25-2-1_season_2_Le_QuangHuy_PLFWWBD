@@ -85,3 +85,61 @@ test("keeps partner discounts after payments and later purchases", () => {
   assert.deepEqual(discountedPurchases, [102_000, 85_000, 233_750]);
   assert.equal(getPartnerBalance(entries), 11_020_750);
 });
+
+test("sanitizes non-finite partner amounts, avoids -0, and fails closed on unknown entry types", () => {
+  const entries = [
+    { amount: Number.NaN, countsInDebt: true, entryType: "PURCHASE" },
+    { amount: Number.POSITIVE_INFINITY, countsInDebt: true, entryType: "PAYMENT" },
+    { amount: Number.NEGATIVE_INFINITY, countsInDebt: true, entryType: "ADJUSTMENT" },
+    { amount: 0, countsInDebt: true, entryType: "PAYMENT" },
+    { amount: 300_000, countsInDebt: true, entryType: "LEGACY_UNKNOWN" },
+    { amount: 250_000, countsInDebt: true, entryType: "PURCHASE" },
+  ];
+
+  assert.equal(Object.is(getPartnerEntrySignedAmount(entries[3]), 0), true);
+  assert.equal(getPartnerEntrySignedAmount(entries[4]), 0);
+  assert.equal(getPartnerBalance(entries), 250_000);
+
+  const summary = summarizePartnerLedgerEntries(entries);
+  for (const value of Object.values(summary)) {
+    assert.equal(Number.isFinite(value), true);
+  }
+  assert.equal(summary.countedPurchased, 250_000);
+  assert.equal(summary.increase - summary.decrease, 250_000);
+});
+
+test("holds partner accounting identities across 500 randomized ledgers (property test)", () => {
+  let seed = 20261205;
+  const nextRand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 0x100000000;
+  };
+  const types = ["OPENING_BALANCE", "PURCHASE", "PAYMENT", "RETURN", "ADJUSTMENT", "UNKNOWN"];
+  const edgeAmounts = [0, -0, -1, 1, -500_000, 500_000, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
+
+  for (let i = 0; i < 500; i += 1) {
+    const length = 1 + Math.floor(nextRand() * 12);
+    const entries = Array.from({ length }, () => ({
+      amount:
+        nextRand() < 0.3
+          ? edgeAmounts[Math.floor(nextRand() * edgeAmounts.length)]
+          : Math.round((nextRand() - 0.5) * 10_000_000),
+      countsInDebt: nextRand() < 0.8,
+      entryType: types[Math.floor(nextRand() * types.length)],
+    }));
+
+    const balance = getPartnerBalance(entries);
+    const summary = summarizePartnerLedgerEntries(entries);
+    const derived =
+      summary.countedOpeningBalance
+      + summary.countedPurchased
+      + summary.countedAdjusted
+      - summary.countedPaid
+      - summary.countedReturned;
+
+    assert.equal(Number.isFinite(balance), true);
+    assert.equal(balance, derived);
+    assert.equal(balance, summary.increase - summary.decrease);
+    assert.ok(summary.referenceOnly >= 0);
+  }
+});

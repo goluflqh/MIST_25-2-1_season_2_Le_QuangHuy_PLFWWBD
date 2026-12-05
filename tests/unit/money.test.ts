@@ -7,6 +7,12 @@ test("parses shorthand money input safely", () => {
   assert.equal(parseMoneyText("1000k"), 1_000_000);
   assert.equal(parseMoneyText("1.234.000"), 1_234_000);
   assert.equal(parseMoneyText("1 234 000đ"), 1_234_000);
+  assert.equal(parseMoneyText("1.5k"), 1_500);
+  assert.equal(parseMoneyText("1,5k"), 1_500);
+  assert.equal(parseMoneyText("1.000k"), 1_000_000);
+  assert.equal(parseMoneyText("-100000"), 0);
+  assert.equal(parseMoneyText(-100_000), 0);
+  assert.equal(parseMoneyText(Number.NaN), 0);
   assert.equal(parseMoneyText("abc"), 0);
 });
 

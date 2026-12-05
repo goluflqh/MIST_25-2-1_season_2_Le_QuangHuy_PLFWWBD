@@ -81,17 +81,26 @@ export function normalizePartnerEntryType(value: unknown): PartnerEntryType {
   return aliases[compactKey(value)] || "PURCHASE";
 }
 
-function parseLedgerAmount(value: unknown, allowNegative = false) {
+function parseLedgerAmount(value: unknown) {
   if (value === null || value === undefined) return null;
 
-  const raw = sanitizeText(String(value));
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) return null;
+    const rounded = Math.round(value);
+    return rounded === 0 ? null : rounded;
+  }
+
+  const raw = sanitizeText(String(value)).trim();
   if (!raw) return null;
 
-  const sign = allowNegative && raw.trim().startsWith("-") ? -1 : 1;
-  const amount = parseMoneyText(raw.replace(/^-/, "")) * sign;
-  if (!Number.isFinite(amount) || amount === 0) return null;
-  if (!allowNegative && amount < 0) return null;
-  return amount;
+  const negativeMatch = raw.match(/^[-−]\s*(.*)$/);
+  const magnitudeText = negativeMatch ? negativeMatch[1] : raw;
+  if (!magnitudeText || /^[-−]/.test(magnitudeText)) return null;
+
+  const magnitude = parseMoneyText(magnitudeText);
+  if (!Number.isFinite(magnitude) || magnitude <= 0) return null;
+
+  return negativeMatch ? -magnitude : magnitude;
 }
 
 function parseOptionalQuantity(value: unknown) {
@@ -159,7 +168,7 @@ export function normalizePartnerPayload(payload: Record<string, unknown>) {
 
 export function normalizePartnerEntryPayload(payload: Record<string, unknown>) {
   const entryType = normalizePartnerEntryType(payload.entryType);
-  let amount = parseLedgerAmount(payload.amount, entryType === "ADJUSTMENT");
+  let amount = parseLedgerAmount(payload.amount);
   const entryDate = parseAdminDateInput(payload.entryDate) || new Date();
   const description = sanitizeText(String(payload.description || ""));
   const discountPercent = parsePartnerDiscountPercent(payload.discountPercent);
@@ -168,6 +177,14 @@ export function normalizePartnerEntryPayload(payload: Record<string, unknown>) {
   }
   const quantity = parseOptionalQuantity(payload.quantity);
   const unitPrice = parseLedgerAmount(payload.unitPrice);
+
+  if (unitPrice !== null && unitPrice < 0) {
+    throw new PartnerLedgerValidationError("Đơn giá cần nhập số tiền dương.");
+  }
+
+  if (entryType !== "ADJUSTMENT" && amount !== null && amount < 0) {
+    throw new PartnerLedgerValidationError("Công nợ đầu kỳ, thanh toán, mua hàng và trả hàng cần nhập số tiền dương.");
+  }
 
   let discountAmount = 0;
   if (discountPercent !== null) {
@@ -183,11 +200,11 @@ export function normalizePartnerEntryPayload(payload: Record<string, unknown>) {
   }
 
   if (amount === null) {
-    throw new PartnerLedgerValidationError("Vui lòng nhập số tiền giao dịch lớn hơn 0đ.");
-  }
-
-  if (entryType !== "ADJUSTMENT" && amount < 0) {
-    throw new PartnerLedgerValidationError("Thanh toán, mua hàng và trả hàng cần nhập số tiền dương.");
+    throw new PartnerLedgerValidationError(
+      entryType === "ADJUSTMENT"
+        ? "Vui lòng nhập số tiền điều chỉnh khác 0đ."
+        : "Vui lòng nhập số tiền giao dịch lớn hơn 0đ."
+    );
   }
 
   return {
